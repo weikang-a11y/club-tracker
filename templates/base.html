@@ -713,7 +713,15 @@
                 }
 
                 submitBtn.disabled = true;
-                activeForm.submit();
+                /* requestSubmit(), not submit(): the plain submit() method
+                   fires no submit event, so the one-submission-per-render
+                   guard below never sees these forms at all. Practice-session
+                   "Mark Complete" and pod deletion both come through here. */
+                if (typeof activeForm.requestSubmit === 'function') {
+                    activeForm.requestSubmit();
+                } else {
+                    activeForm.submit();
+                }
             });
         });
 
@@ -759,6 +767,153 @@
         });
     } catch (err) {
         /* Sidebar stays expanded. */
+    }
+})();
+</script>
+<script>
+/* One submission per page render.
+
+   Every destructive action on this site is a plain POST form: marking a
+   commitment complete, undoing one, uploading an exam. None of them were
+   protected, so two fast clicks sent two POSTs and the server honoured both --
+   two credits consumed, two exam files stored, two emails sent.
+
+   The upload form is the worst case: a phone upload takes many seconds with no
+   visible sign that anything is happening, so tapping again is the natural
+   thing to do. That is why uploads duplicate more often than anything else.
+
+   This locks each form after its first submit, shows the button working, and
+   releases it if the browser restores the page from its back/forward cache.
+   It degrades to today's behaviour if anything here throws. */
+(function () {
+    'use strict';
+    try {
+        var SPINNER =
+            '<span class="spinner-border spinner-border-sm me-2" '
+            + 'role="status" aria-hidden="true"></span>';
+
+        function controlsOf(form) {
+            var found = [];
+            try {
+                var nodes = form.querySelectorAll(
+                    'button, input[type="submit"], input[type="image"]');
+                for (var i = 0; i < nodes.length; i++) {
+                    var node = nodes[i];
+                    if (node.type === 'button' || node.type === 'reset') {
+                        continue;
+                    }
+                    found.push(node);
+                }
+            } catch (e) { /* leave the list short */ }
+            return found;
+        }
+
+        function lock(form, submitter) {
+            var controls = controlsOf(form);
+            for (var i = 0; i < controls.length; i++) {
+                var node = controls[i];
+                /* Remember the original state so a release can undo exactly
+                   this, and nothing a page author disabled on purpose. */
+                node.setAttribute('data-was-disabled', node.disabled ? '1' : '0');
+                node.disabled = true;
+            }
+            if (!submitter) { return; }
+            var busy = submitter.getAttribute('data-busy-text');
+            if (!busy) {
+                busy = form.querySelector('input[type="file"]')
+                    ? 'Uploading\u2026' : 'Working\u2026';
+            }
+            submitter.setAttribute('data-idle-html', submitter.innerHTML);
+            submitter.innerHTML = SPINNER + busy;
+        }
+
+        function release(form) {
+            form.removeAttribute('data-submitting');
+            var controls = controlsOf(form);
+            for (var i = 0; i < controls.length; i++) {
+                var node = controls[i];
+                if (node.getAttribute('data-was-disabled') === '0') {
+                    node.disabled = false;
+                }
+                node.removeAttribute('data-was-disabled');
+                var idle = node.getAttribute('data-idle-html');
+                if (idle !== null) {
+                    node.innerHTML = idle;
+                    node.removeAttribute('data-idle-html');
+                }
+            }
+        }
+
+        /* Bubble phase, so an inline onsubmit="return confirm(...)" has already
+           run: a cancelled confirm leaves defaultPrevented set and must not
+           lock the form. */
+        document.addEventListener('submit', function (ev) {
+            var form = ev.target;
+            if (!form || form.tagName !== 'FORM') { return; }
+
+            /* GET forms are filters and searches -- re-running one is harmless,
+               and locking it would strand the page. */
+            var method = (form.getAttribute('method') || 'get').toLowerCase();
+            if (method !== 'post') { return; }
+            if (form.hasAttribute('data-allow-repeat')) { return; }
+
+            if (form.getAttribute('data-submitting') === '1') {
+                ev.preventDefault();
+                ev.stopImmediatePropagation();
+                return;
+            }
+            if (ev.defaultPrevented) { return; }
+
+            form.setAttribute('data-submitting', '1');
+            var submitter = ev.submitter
+                || form.querySelector('button[type="submit"], button:not([type])')
+                || form.querySelector('input[type="submit"]');
+
+            /* Disabled on the next tick: disabling a control during the submit
+               event drops it from the request, which would lose the submitter's
+               own name, value and formaction. */
+            window.setTimeout(function () { lock(form, submitter); }, 0);
+        });
+
+        /* Back/forward cache hands back the page exactly as it was, locked
+           buttons and all, so release every form when that happens. */
+        window.addEventListener('pageshow', function (ev) {
+            if (!ev.persisted) { return; }
+            var forms = document.querySelectorAll('form[data-submitting="1"]');
+            for (var i = 0; i < forms.length; i++) { release(forms[i]); }
+        });
+    } catch (err) {
+        /* Forms behave as they did before. */
+    }
+})();
+
+/* Non-GET requests go out one at a time, in the order they were made.
+   Nothing on the site fires these in bursts today, but it means a future
+   button cannot race itself or another one. */
+(function () {
+    'use strict';
+    try {
+        if (!window.fetch) { return; }
+        var original = window.fetch;
+        var queue = Promise.resolve();
+
+        window.fetch = function (input, init) {
+            var method = ((init && init.method)
+                || (input && input.method) || 'GET').toUpperCase();
+            if (method === 'GET' || method === 'HEAD') {
+                return original.apply(this, arguments);
+            }
+            var self = this;
+            var args = arguments;
+            var run = function () { return original.apply(self, args); };
+            /* Each waits for the one before, and a failure does not stall
+               the ones behind it. */
+            var result = queue.then(run, run);
+            queue = result.then(function () {}, function () {});
+            return result;
+        };
+    } catch (err) {
+        /* Requests go out as they did before. */
     }
 })();
 </script>
