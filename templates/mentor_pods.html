@@ -31,19 +31,33 @@
 }
 .mentor-summary-card {
     background: white;
-    border: 1px solid #dfe5eb;
+    border: 1px solid var(--line);
     border-radius: 14px;
     overflow: hidden;
     box-shadow: 0 2px 7px rgba(0, 0, 0, .06);
 }
+.mentor-summary-header .pod-delete {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, .28);
+    color: rgba(255, 255, 255, .78);
+    font-size: .75rem;
+    padding: .15rem .55rem;
+}
+
+.mentor-summary-header .pod-delete:hover {
+    background: var(--bad);
+    border-color: var(--bad);
+    color: #fff;
+}
+
 .mentor-summary-header {
-    background: #587ca8;
+    background: var(--navy-700);
     color: white;
     padding: 11px 14px;
 }
 .mentee-summary-row {
     padding: 9px 12px;
-    border-bottom: 1px solid #edf0f3;
+    border-bottom: 1px solid var(--line);
 }
 .mentee-summary-row:last-child {
     border-bottom: 0;
@@ -153,7 +167,7 @@
                     onclick="showPodView('edit')">
                 Edit Assignments
             </button>
-            <a class="btn btn-sm btn-success ms-2"
+            <a class="btn btn-sm btn-outline-secondary ms-2"
                href="{{ url_for('mentor_pods_csv') }}">
                 Download CSV
             </a>
@@ -180,8 +194,8 @@
                 <form method="POST" class="js-confirm-form mt-2"
                       action="{{ url_for('delete_pod_group', mentor_id=mentor.id, pod_number=members[0].pod_number) }}"
                       onsubmit="return confirm('Delete Pod {{ members[0].pod_number }} and unassign all {{ members|length }} mentee(s)?');">
-                    <button type="submit" class="btn btn-sm btn-outline-light w-100">
-                        Delete Pod
+                    <button type="submit" class="btn btn-sm pod-delete">
+                        Delete pod
                     </button>
                 </form>
                 {% endif %}

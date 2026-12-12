@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Login{% endblock %}
 {% block content %}
-<h2 class="auth-title">Login</h2>
-<p class="auth-subtitle">Sign in to manage club activities and attendance.</p>
+{# The sign-in page is the only place a mentee sees the programme named,
+   so the wordmark carries it rather than a generic "Login" heading. #}
+<div class="auth-mark">
+    <div class="auth-mark-name">MDP</div>
+    <div class="auth-mark-sub">Mentorship Development Program</div>
+</div>
+<p class="auth-subtitle">Sign in to track your commitments, attendance and practice sessions.</p>
 <form method="POST">
     {{ form.hidden_tag() }}
     <div class="mb-3">

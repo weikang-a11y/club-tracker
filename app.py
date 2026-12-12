@@ -3974,7 +3974,7 @@ def forgot_password():
             reset_url = url_for('reset_password', token=token, _external=True)
             send_email(
                 user.email,
-                '[DECA Tracker] Password Reset',
+                '[MDP] Password Reset',
                 f'<p>Click the link below to reset your password. It expires in 1 hour.</p>'
                 f'<p><a href="{reset_url}">{reset_url}</a></p>'
                 f'<p>If you did not request this, ignore this email.</p>'
@@ -4711,7 +4711,7 @@ def exam_uploads():
                             f'<p>{current_user.username} uploaded a paper exam for <strong>{conference}</strong>.</p>'
                             f'<p>Notes: {notes or "None"}</p>'
                             f'<p><a href="{result["secure_url"]}">View exam</a></p>'
-                            f'<p>Please review and mark as credited on the DECA Tracker.</p>'
+                            f'<p>Please review and mark as credited on the MDP tracker.</p>'
                         )
 
                 db.session.commit()
