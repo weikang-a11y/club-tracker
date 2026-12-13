@@ -1060,7 +1060,9 @@
                             {{ current_user.username.replace('.', ' ').title() }}
                         </div>
                         <span class="role-chip">
-                            {% if active_view == 'admin' %}
+                            {% if is_advisor(current_user) %}
+                                Advisor
+                            {% elif active_view == 'admin' %}
                                 Admin
                             {% elif current_user.role == 'officer' %}
                                 Officer

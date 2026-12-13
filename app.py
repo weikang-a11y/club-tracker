@@ -596,8 +596,10 @@ def inject_notification_defaults():
             Notification.created_at.desc()).limit(10).all()
         return {'notifications': unread, 'unread_count': len(unread),
                 'active_view': active_view(),
-                'can_switch_view': can_switch_view()}
+                'can_switch_view': can_switch_view(),
+                'is_advisor': is_advisor, 'role_label': role_label}
     return {'notifications': [], 'unread_count': 0,
+            'is_advisor': is_advisor, 'role_label': role_label,
             'active_view': None, 'can_switch_view': False}
 
 
@@ -608,6 +610,32 @@ def inject_notification_defaults():
 # lives in the session, so it survives navigation but not logout.
 
 VIEW_MODE_KEY = 'view_mode'
+
+
+def is_advisor(user=None):
+    """True for a faculty advisor rather than a student officer.
+
+    The officer roster lists advisors by title -- ("Mr. Shimada", "Admin"),
+    ("Dr. Stuart", "Admin") and so on -- and _canonical_officer_username
+    turns a titled name into a bare surname with no dot, while every student
+    becomes first.last. The import then gives every roster row role
+    'officer', which is why advisors have been counted as officers.
+
+    Checking the role as well keeps a plain 'admin' account, whose username
+    also has no dot, out of this.
+    """
+    user = user if user is not None else current_user
+    username = (getattr(user, 'username', '') or '')
+    return getattr(user, 'role', '') == 'officer' and '.' not in username
+
+
+def role_label(user=None):
+    """How an account's role should read in the interface."""
+    user = user if user is not None else current_user
+    if is_advisor(user):
+        return 'Advisor'
+    role = (getattr(user, 'role', '') or '').strip()
+    return role.title() if role else 'Member'
 
 
 def can_switch_view():
@@ -4883,9 +4911,14 @@ def admin_panel():
             u.username.lower(),
         ),
     )
+    # Advisors carry role 'officer' from the roster import, so they have to
+    # be separated here rather than by a role filter.
+    officer_rows = User.query.filter_by(role='officer').all()
+    advisor_count = sum(1 for u in officer_rows if is_advisor(u))
     stats = {
         'total_users': User.query.count(),
-        'officers': User.query.filter_by(role='officer').count(),
+        'advisors': advisor_count,
+        'officers': len(officer_rows) - advisor_count,
         'members': User.query.filter_by(role='member').count(),
         'admins': User.query.filter_by(is_admin=True).count(),
         'pods': MentorPod.query.count(),
