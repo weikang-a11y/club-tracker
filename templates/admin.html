@@ -12,26 +12,25 @@
     </div>
 </div>
 
-{# ── Database Stats ─────────────────────────────────────────── #}
+{# ── People ──────────────────────────────────────────────────
+   Record counts (pods, attendance rows, workshops, commitments) lived up
+   here too, but they are plumbing: nobody acts on "2,188 WS Records", and
+   each page that owns those records already reports its own totals. The
+   roster is what this page is for.
+
+   Advisors are listed separately because the roster import gives them
+   role 'officer', which had them counted as student officers. #}
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
-        <div class="card summary-card light-blue text-center">
+        <div class="card summary-card light-blue">
             <div class="card-body py-3">
-                <div class="text-muted small">Total Users</div>
+                <div class="text-muted small">Total people</div>
                 <div class="display-6 fw-bold">{{ stats.total_users }}</div>
             </div>
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card summary-card light-blue text-center">
-            <div class="card-body py-3">
-                <div class="text-muted small">Officers</div>
-                <div class="display-6 fw-bold">{{ stats.officers }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="card summary-card light-blue text-center">
+        <div class="card summary-card light-blue">
             <div class="card-body py-3">
                 <div class="text-muted small">Members</div>
                 <div class="display-6 fw-bold">{{ stats.members }}</div>
@@ -39,42 +38,18 @@
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card summary-card light-blue text-center">
+        <div class="card summary-card light-blue">
             <div class="card-body py-3">
-                <div class="text-muted small">Pod Assignments</div>
-                <div class="display-6 fw-bold">{{ stats.pods }}</div>
+                <div class="text-muted small">Officers</div>
+                <div class="display-6 fw-bold">{{ stats.officers }}</div>
             </div>
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card summary-card light-blue text-center">
+        <div class="card summary-card light-blue">
             <div class="card-body py-3">
-                <div class="text-muted small">AH Records</div>
-                <div class="display-6 fw-bold">{{ stats.ah_records }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="card summary-card light-blue text-center">
-            <div class="card-body py-3">
-                <div class="text-muted small">WS Records</div>
-                <div class="display-6 fw-bold">{{ stats.ws_records }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="card summary-card light-blue text-center">
-            <div class="card-body py-3">
-                <div class="text-muted small">Workshops</div>
-                <div class="display-6 fw-bold">{{ stats.workshops }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="card summary-card light-blue text-center">
-            <div class="card-body py-3">
-                <div class="text-muted small">Commitments</div>
-                <div class="display-6 fw-bold">{{ stats.commitments }}</div>
+                <div class="text-muted small">Advisors</div>
+                <div class="display-6 fw-bold">{{ stats.advisors }}</div>
             </div>
         </div>
     </div>
@@ -212,8 +187,8 @@
                         {% endif %}
                     </td>
                     <td>
-                        <span class="badge {{ 'bg-primary' if user.role == 'officer' else 'bg-success' }}">
-                            {{ user.role }}
+                        <span class="badge {% if is_advisor(user) %}bg-secondary{% elif user.role == 'officer' %}bg-primary{% else %}bg-success{% endif %}">
+                            {{ role_label(user) }}
                         </span>
                     </td>
                     <td>
