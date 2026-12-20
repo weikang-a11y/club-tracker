@@ -3707,21 +3707,15 @@ def build_mentee_risk_report(members, event_items, event_deadlines, today=None):
             'complete': True,
             'deadline_safe': True,
         }
-        overdue_written_names = {item['name'] for item in written['overdue_items']}
+        # Written progress no longer decides this report. An unfinished or
+        # overdue written item does not make a mentee At Risk and is not
+        # listed as a reason here; the Written / Level column still shows
+        # where each mentee stands, and the Written Progress page tracks the
+        # items themselves. At Risk now means attendance below threshold or
+        # an overdue conference requirement.
         hard_risk_reasons = list(attendance_reasons) + list(conference['overdue_reasons'])
-        hard_risk_reasons.extend(
-            'Written overdue: ' + item['name']
-            + (f" ({item['deadline_text']})" if item['deadline_text'] else '')
-            for item in written['overdue_items']
-        )
         attention_reasons = list(conference['overdue_reasons'])
         attention_reasons.extend(conference['low_grade_reasons'])
-        attention_reasons.extend(
-            'Written incomplete: ' + item['name']
-            + (f" ({item['deadline_text']})" if item['deadline_text'] else '')
-            for item in written['missing_items']
-            if item['name'] not in overdue_written_names
-        )
         if not is_competing:
             status, status_label = 'non_compete', 'Non-Compete'
             hard_risk_reasons = []
@@ -6032,6 +6026,10 @@ def at_risk_report():
     (incomplete but not yet late). Both mean the same thing to Mentorship —
     this mentee may need moving to non-compete — so both show as Yellow, with
     the underlying reasons still listed per row.
+
+    Written progress is not one of those reasons. It is reported in the
+    Written / Level column and on the Written Progress page, but it does not
+    set the status here.
     """
     if not (is_officer_view() or is_admin_view()):
         flash('Only officers/admins can view this.', 'danger')
