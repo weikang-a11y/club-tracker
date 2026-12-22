@@ -5949,46 +5949,27 @@ def _csv_response(filename, header, rows):
 @app.route('/at_risk_report.csv')
 @login_required
 def at_risk_report_csv():
-    """Mentee status report as CSV."""
-    if not (is_officer_view() or is_admin_view()):
-        flash('Only officers/admins can view this.', 'danger')
-        return redirect(url_for('dashboard'))
-
-    today = datetime.now(LOCAL_TZ).date()
-    event_items, event_deadlines = get_written_checklist_catalog()
-    for event_code, family in WRITTEN_EVENT_FAMILY.items():
-        if event_code not in event_items and family in event_items:
-            event_items[event_code] = list(event_items[family])
-            event_deadlines[event_code] = dict(event_deadlines.get(family, {}))
-
-    rows = build_mentee_risk_report(
-        _members_visible_to_current_user(), event_items, event_deadlines,
-        today=today,
-    )
-    status_labels = {
-        'at_risk': 'At Risk', 'needs_attention': 'At Risk',
-        'on_track': 'On Track', 'non_compete': 'Non-Compete',
-    }
+        # Same as the page: at-risk mentees only, attendance shown in Reasons.
+    rows = [r for r in rows if r['status'] == 'at_risk']
     out = []
     for row in rows:
-        attendance = row['attendance']
+        grades = row['grades']
         out.append([
             row['member'].username,
-            status_labels.get(row['status'], row['status']),
             row['mentor_name'],
             row['event'],
             'Novice' if row['level'] == 'N' else 'Experienced',
-            'Yes' if row['member'].is_competing is not False else 'No',
-            attendance['ah_rate'], attendance['ah_sum'], attendance['ah_total'],
-            attendance['ws_rate'], attendance['ws_sum'], attendance['ws_total'],
+            row['roleplay_event_code'],
+            row['status_label'],
             '; '.join(row['hard_risk_reasons']),
-            '; '.join(row['attention_reasons']),
+            grades.get('VCMC') or '',
+            grades.get('SVCDC') or '',
+            grades.get('SCDC') or '',
         ])
     return _csv_response(
-        f'mentee-status-{today}.csv',
-        ['Mentee', 'Status', 'Mentor', 'Event', 'Level', 'Competing',
-         'AH %', 'AH Attended', 'AH Total', 'WS %', 'WS Attended', 'WS Total',
-         'Risk Reasons', 'Needs Attention'],
+        f'at-risk-report-{today}.csv',
+        ['Mentee', 'Mentor', 'Event', 'Level', 'Roleplay Event', 'Status',
+         'Reasons', 'VCMC Grade', 'SVCDC Grade', 'SCDC Grade'],
         out,
     )
 
