@@ -3713,8 +3713,14 @@ def build_mentee_risk_report(members, event_items, event_deadlines, today=None):
         # where each mentee stands, and the Written Progress page tracks the
         # items themselves. At Risk now means attendance below threshold or
         # an overdue conference requirement.
-        hard_risk_reasons = list(attendance_reasons) + list(conference['overdue_reasons'])
-        attention_reasons = list(conference['overdue_reasons'])
+                # Only the current conference counts; past ones are ignored.
+        active_conf = get_active_conference()
+        overdue_reasons = [
+            reason for reason in conference['overdue_reasons']
+            if reason.split(':', 1)[0] == active_conf
+        ]
+        hard_risk_reasons = list(attendance_reasons) + overdue_reasons
+        attention_reasons = list(overdue_reasons)
         attention_reasons.extend(conference['low_grade_reasons'])
         if not is_competing:
             status, status_label = 'non_compete', 'Non-Compete'
