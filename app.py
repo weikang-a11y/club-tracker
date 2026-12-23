@@ -5949,7 +5949,24 @@ def _csv_response(filename, header, rows):
 @app.route('/at_risk_report.csv')
 @login_required
 def at_risk_report_csv():
-        # Same as the page: at-risk mentees only, attendance shown in Reasons.
+    """At-risk report as CSV, matching the page."""
+    if not (is_officer_view() or is_admin_view()):
+        flash('Only officers/admins can view this.', 'danger')
+        return redirect(url_for('dashboard'))
+
+    today = datetime.now(LOCAL_TZ).date()
+    event_items, event_deadlines = get_written_checklist_catalog()
+    for event_code, family in WRITTEN_EVENT_FAMILY.items():
+        if event_code not in event_items and family in event_items:
+            event_items[event_code] = list(event_items[family])
+            event_deadlines[event_code] = dict(event_deadlines.get(family, {}))
+
+    rows = build_mentee_risk_report(
+        _members_visible_to_current_user(), event_items, event_deadlines,
+        today=today,
+    )
+
+    # Same as the page: at-risk mentees only, attendance shown in Reasons.
     rows = [r for r in rows if r['status'] == 'at_risk']
     out = []
     for row in rows:
@@ -5972,7 +5989,6 @@ def at_risk_report_csv():
          'Reasons', 'VCMC Grade', 'SVCDC Grade', 'SCDC Grade'],
         out,
     )
-
 
 @app.route('/admin/mentor_pods.csv')
 @login_required
