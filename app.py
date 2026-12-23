@@ -3713,8 +3713,14 @@ def build_mentee_risk_report(members, event_items, event_deadlines, today=None):
         # where each mentee stands, and the Written Progress page tracks the
         # items themselves. At Risk now means attendance below threshold or
         # an overdue conference requirement.
-        hard_risk_reasons = list(attendance_reasons) + list(conference['overdue_reasons'])
-        attention_reasons = list(conference['overdue_reasons'])
+                # Only the current conference counts; past ones are ignored.
+        active_conf = get_active_conference()
+        overdue_reasons = [
+            reason for reason in conference['overdue_reasons']
+            if reason.split(':', 1)[0] == active_conf
+        ]
+        hard_risk_reasons = list(attendance_reasons) + overdue_reasons
+        attention_reasons = list(overdue_reasons)
         attention_reasons.extend(conference['low_grade_reasons'])
         if not is_competing:
             status, status_label = 'non_compete', 'Non-Compete'
@@ -5943,7 +5949,7 @@ def _csv_response(filename, header, rows):
 @app.route('/at_risk_report.csv')
 @login_required
 def at_risk_report_csv():
-    """Mentee status report as CSV."""
+    """At-risk report as CSV, matching the page."""
     if not (is_officer_view() or is_admin_view()):
         flash('Only officers/admins can view this.', 'danger')
         return redirect(url_for('dashboard'))
@@ -5959,33 +5965,30 @@ def at_risk_report_csv():
         _members_visible_to_current_user(), event_items, event_deadlines,
         today=today,
     )
-    status_labels = {
-        'at_risk': 'At Risk', 'needs_attention': 'At Risk',
-        'on_track': 'On Track', 'non_compete': 'Non-Compete',
-    }
+
+    # Same as the page: at-risk mentees only, attendance shown in Reasons.
+    rows = [r for r in rows if r['status'] == 'at_risk']
     out = []
     for row in rows:
-        attendance = row['attendance']
+        grades = row['grades']
         out.append([
             row['member'].username,
-            status_labels.get(row['status'], row['status']),
             row['mentor_name'],
             row['event'],
             'Novice' if row['level'] == 'N' else 'Experienced',
-            'Yes' if row['member'].is_competing is not False else 'No',
-            attendance['ah_rate'], attendance['ah_sum'], attendance['ah_total'],
-            attendance['ws_rate'], attendance['ws_sum'], attendance['ws_total'],
+            row['roleplay_event_code'],
+            row['status_label'],
             '; '.join(row['hard_risk_reasons']),
-            '; '.join(row['attention_reasons']),
+            grades.get('VCMC') or '',
+            grades.get('SVCDC') or '',
+            grades.get('SCDC') or '',
         ])
     return _csv_response(
-        f'mentee-status-{today}.csv',
-        ['Mentee', 'Status', 'Mentor', 'Event', 'Level', 'Competing',
-         'AH %', 'AH Attended', 'AH Total', 'WS %', 'WS Attended', 'WS Total',
-         'Risk Reasons', 'Needs Attention'],
+        f'at-risk-report-{today}.csv',
+        ['Mentee', 'Mentor', 'Event', 'Level', 'Roleplay Event', 'Status',
+         'Reasons', 'VCMC Grade', 'SVCDC Grade', 'SCDC Grade'],
         out,
     )
-
 
 @app.route('/admin/mentor_pods.csv')
 @login_required
